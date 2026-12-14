@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DispatchIQ • Delivery risk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f2;color:#182e32;font:15px system-ui}header{background:#102f34;color:white}main,.wrap{width:min(1140px,93%);margin:auto;padding:24px 0}.row,.head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.logo{font-size:23px;letter-spacing:-1px;font-weight:750}.logo b{color:#81edc7}.tag,small,th{font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700}.tag{color:#a8f4d6;border:1px solid #47746b;padding:6px 12px;border-radius:22px}h1{font-size:clamp(25px,3.2vw,39px);letter-spacing:-1.3px;margin:4px 0}h2{font-size:18px;margin:0 0 8px}p{line-height:1.6;margin:5px 0;color:#496165}section,.card{background:white;border:1px solid #dee6e2;border-radius:15px;padding:20px;min-width:0}.cards,.panels{display:grid;gap:14px;margin:18px 0}.cards{grid-template-columns:repeat(4,1fr)}.panels{grid-template-columns:1.9fr 1fr}.num{font-size:34px;font-weight:700;letter-spacing:-1px;margin:6px 0}.card:first-child{background:#006958;color:white}.card:first-child p{color:#ceefe4}.card p,section p{font-size:14px}input{accent-color:#007967;width:170px}label,select,button{font:600 14px system-ui;color:#16433f}button,select{border:1px solid #a7bdb5;border-radius:8px;padding:8px;background:white;cursor:pointer}button:hover{background:#dbf4ed}.bars{background:#edf2ef;height:15px;border-radius:4px;overflow:hidden;margin:7px 0 16px}.bars div{background:#007965;height:100%}svg{display:block;width:100%;margin:10px 0}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:14px}td,th{padding:12px 8px;border-bottom:1px solid #e7ede9}th{color:#55706a}td:first-child,th:first-child{text-align:left}.late{color:#a7491b;font-weight:700}details{padding:18px 0}summary{cursor:pointer;font-weight:700}#brief{margin-top:14px;background:#e7f3ed;padding:13px;border-radius:9px}footer{padding:20px 0;font-size:13px;color:#526b65}@media(max-width:780px){.cards{grid-template-columns:1fr 1fr}.panels{grid-template-columns:1fr}.card,section{padding:13px}.num{font-size:27px}}
+</style>
+<header><div class="wrap row"><div class="logo">Dispatch<b>IQ</b></div><span class="tag">Synthetic data · Backtest</span></div></header>
+<main><div class="head"><div><small>Retail operations &nbsp; / &nbsp; 27 May – 29 Jun 2025</small><h1>Which orders need a closer look?</h1><p>Rank 100 orders each morning across four hubs. Compare both methods at the same capacity.</p></div>
+<div><label for="cap">Daily reviews &nbsp; <strong id="n"></strong> / 100</label><br><input type="range" id="cap" min="5" max="50" step="5" value="20"><br><button id="reset">Reset to 20</button></div></div>
+<div class="cards" id="cards"></div>
+<div class="panels"><section><h2>Late orders found each day</h2><p><b style="color:#007965">━━ Model</b> &nbsp; <b style="color:#98612c">┄┄ Distance rule</b> &nbsp; · &nbsp; 34 test days</p><div id="chart"></div><p id="note"></p></section>
+<section><h2>How many did we catch?</h2><p>Share of all 818 late orders flagged for review</p><br><div id="bars"></div><div id="brief"></div></section></div>
+<section><div class="row"><h2>Morning review queue</h2><div class="row"><label>Day &nbsp;<select id="day"></select></label><label>Rank by &nbsp;<select id="method"><option>Model</option><option>Distance rule</option></select></label><button id="export">Export CSV</button></div></div>
+<p>Only this table changes with the day and ranking method. Outcomes are shown for evaluation.</p>
+<div class="scroll"><table><thead><tr><th>Order</th><th>Hub</th><th>Km / day</th><th>Backlog / staff</th><th>Rain forecast</th><th>Risk score</th><th>Outcome</th></tr></thead><tbody id="queue"></tbody></table></div></section>
+<details><summary>Model, validation and limitations</summary><section id="model"></section></details>
+<footer>DispatchIQ &nbsp; / &nbsp; Independent portfolio simulation • No client data • Review flags do not establish prevented delays.</footer></main>
+<script>
+const rows=__ROWS__, report=__REPORT__, el=id=>document.getElementById(id);
+const dates=[...new Set(rows.map(r=>r[0]))], groups=dates.map(d=>rows.filter(r=>r[0]===d));
+const pct=x=>(100*x).toFixed(1)+'%', pace=r=>r[3]/r[4], count=a=>a.reduce((s,r)=>s+r[9],0), sum=a=>a.reduce((s,x)=>s+x,0);
+el('day').innerHTML=dates.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('');
+function rank(g,m){let score=m?pace:r=>r[8];return [...g].sort((a,b)=>score(b)-score(a)||a[1]-b[1]).slice(0,+el('cap').value)}
+let queue;
+function table(){
+queue=rank(groups[+el('day').value],el('method').selectedIndex);
+el('queue').innerHTML=queue.map(r=>'<tr><td>#'+r[1]+'</td><td>'+r[2]+'</td><td>'+pace(r).toFixed(1)+'</td><td>'+r[6].toFixed(1)+'</td><td>'+pct(r[7])+'</td><td><b>'+pct(r[8])+'</b></td><td class="'+(r[9]?'late':'')+'">'+(r[9]?'Late':'On time')+'</td></tr>').join('')
+}
+function draw(){
+let k=+el('cap').value, a=groups.map(g=>count(rank(g,0))), b=groups.map(g=>count(rank(g,1))), A=sum(a),B=sum(b),D=A-B,t=k*34;
+el('n').textContent=k;
+el('cards').innerHTML=[['Late orders found',A,'Model vs '+B+' by rule'],['Extra detections',(D>0?'+':'')+D,'Across '+t+' reviews per method'],['Precision',pct(A/t),'Flagged orders that ran late'],['Missed delays',818-A,(t-A)+' false alarms']].map(v=>'<div class="card"><small>'+v[0]+'</small><div class="num">'+v[1]+'</div><p>'+v[2]+'</p></div>').join('');
+let max=Math.ceil(Math.max(...a,...b)/4)*4,X=i=>35+i*18,Y=y=>176-155*y/max;
+let svg='<svg viewBox="0 0 666 210" role="img" aria-label="Daily detections by method" font-size="12" fill="#536a68">';
+for(let j=0;j<=4;j++){let y=Y(j*max/4);svg+='<path d="M35 '+y+'H629" stroke="#dbe5df"/><text x="7" y="'+(y+4)+'">'+j*max/4+'</text>'}
+for(let i of [0,7,14,21,28,33])svg+='<text text-anchor="middle" x="'+X(i)+'" y="199">'+dates[i].slice(5)+'</text>';
+[b,a].forEach((s,m)=>{svg+='<polyline fill="none" stroke="'+(m?'#007965':'#ad7137')+'" stroke-width="3" stroke-dasharray="'+(m?'none':'5 4')+'" points="'+s.map((v,i)=>X(i)+','+Y(v)).join(' ')+'"/>'});
+a.forEach((v,i)=>svg+='<rect x="'+(X(i)-8)+'" width="17" height="180" fill="transparent"><title>'+dates[i]+' • Model '+v+' • Rule '+b[i]+'</title></rect>');
+el('chart').innerHTML=svg+'</svg>';
+el('note').textContent='The model led on '+a.filter((v,i)=>v>b[i]).length+' days and tied on '+a.filter((v,i)=>v===b[i]).length+'. The rule prioritises the most kilometres per promised day.';
+el('bars').innerHTML=[A,B].map((v,i)=>'<div class="row"><b>'+(i?'Distance rule':'Model')+'</b>'+pct(v/818)+'</div><div class="bars"><div style="width:'+pct(v/818)+';background:'+(i?'#ad7137':'#007965')+'"></div></div>').join('');
+el('brief').innerHTML='<b>Operations brief</b><p>At '+k+' reviews per day, the model finds '+(A/34).toFixed(1)+' late orders per day on average. '+(k===20?'A paired bootstrap puts the average daily gain at 0.85 to 1.85 orders (95% interval).':'This capacity is exploratory. The original evaluation used 20.')+'</p>';
+table()
+}
+el('model').innerHTML='<p>Gradient boosting uses small decision trees to rank orders. The strongest signals by permutation importance were kilometres per promised day and backlog per staff member. Both influence the synthetic outcome generator.</p><p>Training used 100 days, validation used 30 and testing used 34. Two eight-day gaps allowed outcomes to mature. Six configurations were compared on validation detections at 20 reviews daily. The selected model used '+report.leaves+' leaves per tree at most and '+report.steps+' rounds. Test ROC AUC was '+report.auc.toFixed(3)+' and average precision was '+report.ap.toFixed(3)+'. Scores are ranking estimates. Calibration on real orders remains untested.</p>';
+el('cap').oninput=draw;el('reset').onclick=()=>{el('cap').value=20;draw()};el('day').onchange=el('method').onchange=table;
+el('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([['date,id,hub,km,promise_days,units,load,rain_forecast,risk,late',...queue.map(r=>r.join(','))].join('\n')],{type:'text/csv'}));a.download='queue-'+queue[0][0]+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+draw()
+</script></html>
